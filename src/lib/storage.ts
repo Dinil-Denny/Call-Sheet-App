@@ -1,31 +1,23 @@
 import type { CallSheet } from "@/types";
-import { storedSheetSchema } from "./schema";
+import { storedSheetsSchema } from "./schema";
 
 const STORAGE_KEY = "callSheetData";
 
-export const createEmptySheet = (): CallSheet => ({
-  date: "",
-  location: "",
-  generalCall: "",
-  scenes: [],
-  cast: [],
-});
-
-export function loadSheet(): CallSheet {
+export function loadSheets(): CallSheet[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createEmptySheet();
-    const result = storedSheetSchema.safeParse(JSON.parse(raw));
-    return result.success ? result.data : createEmptySheet();
+    if (!raw) return [];
+    const result = storedSheetsSchema.safeParse(JSON.parse(raw));
+    return result.success ? result.data : [];
   } catch {
-    return createEmptySheet();
+    return []; // broken JSON or blocked storage
   }
 }
 
-export function saveSheet(sheet: CallSheet): void {
+export function saveSheets(sheets: CallSheet[]): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sheet));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sheets));
   } catch {
-    // storage full or disabled (private mode): the app still works for this session
+    // storage full or disabled: the app still works for this session
   }
 }
