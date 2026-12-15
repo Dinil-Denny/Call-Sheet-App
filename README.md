@@ -1,75 +1,81 @@
-# React + TypeScript + Vite
+# Call Sheet App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A small web app for planning film shoot days. Create a call sheet with the shoot date, location, scenes and cast, then open a clean, phone-friendly view that lists everything in time order. Built as a test task for a Product Engineering Intern role.
 
-Currently, two official plugins are available:
+**Live app:** https://call-sheet-app-six.vercel.app (no sign-in needed)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- **Shoot days list:** all call sheets on the home page, sorted by date.
+- **Create and edit:** one form for the shoot day (date, location, general call time), scenes (number, description, time) and cast (actor, character, call time), with add and remove rows.
+- **Call sheet view:** header with date, location and general call, then scenes and cast sorted by time. Built mobile-first so it reads well on a phone.
+- **Print:** a Print button on the call sheet; the buttons and header are hidden on paper.
+- **Validation:** required fields, valid `HH:MM` times, no past dates, one call sheet per date, and no digits in actor names or characters.
+- **Saved in the browser:** data persists in `localStorage`, so no sign-in or backend is needed.
+- **Real URLs:** each page has its own route and the browser back button works.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Route | Page |
+|---|---|
+| `/` | Shoot days list |
+| `/new` | Create a call sheet |
+| `/sheet/:id` | View a call sheet |
+| `/edit/:id` | Edit a call sheet |
 
-## Expanding the ESLint configuration
+## Tech stack
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- React + TypeScript + Vite
+- Tailwind CSS and shadcn/ui (Button, Input, Label)
+- React Hook Form with Zod for form validation
+- React Router for navigation
+- Deployed on Vercel
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Getting started
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Requires Node.js 20 or newer.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+git clone https://github.com/Dinil-Denny/Call-Sheet-App.git
+cd Call-Sheet-App
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Other scripts:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+```bash
+npm run build     # type-check and build for production
+npm run preview   # serve the production build locally
+npm run lint      # run ESLint
+```
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Project structure
 
 ```
+src/
+  App.tsx                  route table; owns the call sheet data
+  types.ts                 CallSheet, Scene, Cast
+  lib/
+    time.ts                time sorting, validation and formatting helpers
+    schemas.ts             Zod schemas for the form and for stored data
+    storage.ts             safe load/save to localStorage
+  hooks/
+    useCallSheets.ts       state + auto-save + add/update/delete
+  components/
+    Header.tsx
+    HomePage.tsx
+    CallSheetForm.tsx      shared by create and edit
+    CallSheetView.tsx
+    ui/                    shadcn components
+  pages/                   route-level wrappers (New, Edit, Sheet, NotFound)
+vercel.json                rewrites all paths to index.html so refresh works on any route
+```
+
+## How it works
+
+- **One source of truth.** `useCallSheets` lives in `App`, above the routes, so the data survives page changes. A `useEffect` writes the whole list to `localStorage` whenever it changes, and state is updated immutably (new arrays and objects, never mutation).
+- **Times are strings.** Times are stored as 24-hour `"HH:MM"` strings, which is exactly what `<input type="time">` returns and which sort correctly with `localeCompare`. Dates are stored as `"YYYY-MM-DD"` for the same reason.
+- **Local dates.** "Today" is computed from the user's local date, not from `toISOString()`, which is UTC and would give the wrong day in India before 5:30 AM. Display formatting adds `T00:00:00` so the date isn't shifted by a timezone.
+- **Two kinds of validation.** The form uses a strict Zod schema (no past dates, no duplicate dates, no digits in names). Data read back from `localStorage` is only checked for its shape. Otherwise one old record that breaks a newer rule would make the whole list look corrupt and be wiped on the next save.
+- **Corrupt storage is safe.** Invalid JSON, a wrong shape or blocked storage all fall back to an empty list instead of crashing.
+- **Editing keeps its own date.** The duplicate-date check ignores the sheet being edited, and an older sheet whose date has passed can still be saved without changing its date.
+
